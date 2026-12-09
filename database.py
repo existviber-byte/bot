@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Путь к БД можно переопределить переменной окружения DB_PATH,
 # чтобы при деплое указать путь к постоянному хранилищу (volume).
-DB_PATH = Path(os.getenv("DB_PATH", "data/bot.db"))
+DB_PATH = Path(os.getenv("DB_PATH", str(Path(os.getenv("DATA_DIR", "data")) / "bot.db")))
 
 class Database:
     def __init__(self, path=DB_PATH):
