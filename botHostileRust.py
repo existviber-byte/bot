@@ -165,7 +165,7 @@ def main_kb():
     kb = InlineKeyboardBuilder()
     kb.button(text="🎁 Получить промокод", callback_data="promo")
     kb.button(text="📜 Моя история промокодов", callback_data="history")
-    kb.button(text="🛒 Пополнить баланс", url="http://hostilerust.gamestores.app/")
+    kb.button(text="🛒 Пополнить баланс", url="https://shop.hostile-rust.ru/")
     kb.button(text="❓ Информация", callback_data="info")
     kb.button(text="🎮 Онлайн серверов", callback_data="servers")
     kb.button(text="⏳ До вайпа", callback_data="wipe")
@@ -261,7 +261,7 @@ async def promo(cb: CallbackQuery):
         f"🎁 Ваш уникальный промокод:\n\n"
         f"<code>{code}</code>\n\n"
         "💡 Чтобы активировать его, перейдите на сайт:\n"
-        "👉 http://hostilerust.gamestores.app/"
+        "👉 https://shop.hostile-rust.ru/"
     )
     await cb.message.edit_caption(
         caption=msg,
@@ -298,7 +298,7 @@ async def info(cb: CallbackQuery):
         "✏️ Группа ВК: https://vk.com/hostile_rust\n\n"
         "🎁 Промокоды:\n"
         "- Выдаются через бота\n"
-        "- Чтобы активировать его, зайдите на сайт и авторизуйтесь через Steam: http://hostilerust.gamestores.app/\n\n"
+        "- Чтобы активировать его, зайдите на сайт и авторизуйтесь через Steam: https://shop.hostile-rust.ru/\n\n"
         "💣 Вайпы:\n"
         "- Проходят по четвергам в 12:00 МСК\n"
         "- Первый четверг месяца в 22:00 МСК\n\n"
