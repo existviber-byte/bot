@@ -1,5 +1,6 @@
 import a2s
 import aiosqlite
+import html
 from aiogram.types import InlineKeyboardButton
 import asyncio
 import json
@@ -19,6 +20,15 @@ import pytz
 from database import Database
 
 db = Database()
+
+def esc(value):
+    """Безопасная вставка пользовательских данных в HTML-сообщения Telegram."""
+    return html.escape(str(value if value is not None else ""), quote=False)
+
+def md_escape(value):
+    """Безопасная вставка пользовательских данных в Markdown-сообщения Telegram."""
+    text = str(value if value is not None else "")
+    return "".join("\\" + c if c in "_*[]()~`>#+-=|{}.!" else c for c in text)
 
 # ================= CONFIG =================
 
@@ -158,7 +168,7 @@ scheduler = AsyncIOScheduler()
 # ================= KEYBOARDS =================
 def main_text(first_name="Игрок"):
     return (
-        f"🔥 *Приветствуем тебя, {first_name}!*\n\n"
+        f"🔥 *Приветствуем тебя, {md_escape(first_name)}!*\n\n"
         "📢 Ты попал в информационного бота серверов *Hostile Rust*!\n"
         "⬇️ Выбери действие ниже ⬇️"
     )
@@ -214,7 +224,7 @@ async def start(m: Message):
     log.info(f"🎉 NEW USER SUBSCRIBED {m.from_user.id}")
 
     welcome_text = (
-        f"🔥 *Приветствуем тебя, {m.from_user.first_name or 'Игрок'}!*\n\n"
+        f"🔥 *Приветствуем тебя, {md_escape(m.from_user.first_name or 'Игрок')}!*\n\n"
         "📢 Ты попал в информационного бота серверов *Hostile Rust*!\n"
         "⬇️ Выбери действие ниже ⬇️"
     )
@@ -261,7 +271,7 @@ async def promo(cb: CallbackQuery):
     # Сообщение пользователю
     msg = (
         f"🎁 Ваш уникальный промокод:\n\n"
-        f"<code>{code}</code>\n\n"
+        f"<code>{esc(code)}</code>\n\n"
         "💡 Чтобы активировать его, перейдите на сайт:\n"
         "👉 https://shop.hostile-rust.ru/"
     )
@@ -284,7 +294,7 @@ async def history(cb: CallbackQuery):
     if not history:
         return await cb.message.answer("📜 У вас пока нет выданных промокодов")
 
-    history_list = "\n".join([f"🎫 {p[0]} ({p[1]})" for p in history])
+    history_list = "\n".join([f"🎫 {md_escape(p[0])} ({md_escape(p[1])})" for p in history])
     await cb.message.edit_caption(
         caption=f"📜 Ваша история промокодов:\n\n{history_list}",
         reply_markup=back_kb(),
@@ -715,12 +725,10 @@ async def listpromo(cb: CallbackQuery):
         return
     promos = load(DATA_PROMO, [])
     if not promos:
-        await cb.message.edit_text(
-    f"📋 <b>Список промокодов:</b>\n\n{text}",
-    reply_markup=admin_kb(),
-    parse_mode="HTML"
-)
-        return
+        return await cb.message.edit_text(
+            "📋 Список промокодов пуст",
+            reply_markup=admin_kb()
+        )
 
     text_list = []
     for p in promos:
@@ -766,7 +774,7 @@ async def list_tickets(cb: CallbackQuery):
 
     text = "📩 <b>Активные вопросы:</b>\n\n"
     for t in tickets:
-        text += f"#{t[0]} | @{t[2]}\n{t[4]}\n\n"
+        text += f"#{t[0]} | @{esc(t[2])}\n{esc(t[4])}\n\n"
 
     await cb.message.edit_text(text, reply_markup=admin_kb(), parse_mode="HTML")
         
@@ -812,7 +820,7 @@ async def listusers(cb: CallbackQuery):
         cursor = await conn.execute("SELECT first_name, username FROM users")
         users = await cursor.fetchall()
 
-    text = "\n".join([f"👤 {u[0]} (@{u[1]})" for u in users]) or "Пусто"
+    text = "\n".join([f"👤 {esc(u[0])} (@{esc(u[1])})" for u in users]) or "Пусто"
     await cb.message.edit_text(
         f"👥 <b>Пользователи:</b>\n\n{text}",
         reply_markup=admin_kb(),
@@ -947,15 +955,15 @@ async def view_ingame_message(cb: CallbackQuery, state: FSMContext):
     
     text = (
         f"🎮 <b>Сообщение с сервера #{msg_id}</b>\n\n"
-        f"👤 Игрок: {player_name}\n"
-        f"🆔 Steam ID: {steam_id}\n"
-        f"🌍 Сервер: {server_name}\n"
-        f"📅 Время: {created}\n\n"
-        f"📝 <b>Вопрос:</b>\n{message}\n"
+        f"👤 Игрок: {esc(player_name)}\n"
+        f"🆔 Steam ID: {esc(steam_id)}\n"
+        f"🌍 Сервер: {esc(server_name)}\n"
+        f"📅 Время: {esc(created)}\n\n"
+        f"📝 <b>Вопрос:</b>\n{esc(message)}\n"
     )
     
     if reply:
-        text += f"\n✅ <b>Ответ отправлен:</b>\n{reply}"
+        text += f"\n✅ <b>Ответ отправлен:</b>\n{esc(reply)}"
         await cb.message.edit_text(text, reply_markup=admin_kb(), parse_mode="HTML")
     else:
         # ИСПРАВЛЕНО: Используем те же имена полей, что ожидаются в send_ingame_reply_from_button
@@ -1008,7 +1016,7 @@ async def send_ingame_reply_from_button(m: Message, state: FSMContext):
         
         # Отправляем подтверждение в чат с кнопкой
         await m.answer(
-            f"📤 *Ответ доставлен*\n\n👤 {player_name}\n🆔 {steam_id}\n🌍 {server_name}\n📝 {reply_text}",
+            f"📤 *Ответ доставлен*\n\n👤 {md_escape(player_name)}\n🆔 {md_escape(steam_id)}\n🌍 {md_escape(server_name)}\n📝 {md_escape(reply_text)}",
             parse_mode="Markdown"
         )
         
@@ -1079,7 +1087,7 @@ async def retry_offline_messages(cb: CallbackQuery):
     
     # Показываем результаты
     result_text = f"📊 <b>Результат повторной отправки:</b>\n\n✅ Отправлено: {sent}\n❌ Не удалось: {failed}\n\n"
-    result_text += "\n".join(results[:10])  # Показываем только первые 10 для читаемости
+    result_text += "\n".join(esc(r) for r in results[:10])  # Показываем только первые 10 для читаемости
     
     if len(results) > 10:
         result_text += f"\n...и еще {len(results) - 10}"
@@ -1147,7 +1155,7 @@ async def process_ask_callback(callback: CallbackQuery, state: FSMContext):
     # Отвечаем на callback и просим ввести ответ
     await callback.answer()
     await callback.message.answer(
-        f"✏️ Введите ответ для игрока *{player_name}* (Steam: {steam_id}):",
+        f"✏️ Введите ответ для игрока *{md_escape(player_name)}* (Steam: {md_escape(steam_id)}):",
         parse_mode="Markdown"
     )
     
