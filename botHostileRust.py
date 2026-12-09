@@ -24,11 +24,13 @@ db = Database()
 
 import os
 
+# Все данные бота лежат в DATA_DIR; при деплое можно указать путь к постоянному volume.
+DATA_DIR = Path(os.getenv("DATA_DIR", "data"))
+
 TOKEN = os.getenv("BOTIK_TOKEN")
 ADMIN_IDS = [411379361,6063244390]  # Список админов
 CHAT_ID = -1001234567890
 
-DATA_DIR = Path("data")
 DATA_PROMO = DATA_DIR / "promocodes.json"
 LOG_FILE = DATA_DIR / "bot.log"
 DATA_TICKETS = DATA_DIR / "tickets.json"
@@ -39,7 +41,7 @@ tz = pytz.timezone("Europe/Moscow")
 
 # ================= LOGGING =================
 
-DATA_DIR.mkdir(exist_ok=True)
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -382,6 +384,7 @@ async def find_db(message: Message):
     
     # Ищем все возможные места
     possible_paths = [
+        Path(db.path),
         Path("bot.db"),
         Path("data/bot.db"),
         Path("data/bot_database.db"),
@@ -404,7 +407,7 @@ async def check_structure(message: Message):
     if not is_admin(message.from_user.id):
         return
     
-    async with aiosqlite.connect("bot.db") as conn:
+    async with aiosqlite.connect(db.path) as conn:
         cursor = await conn.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
         result = await cursor.fetchone()
     

@@ -1,13 +1,17 @@
+import os
 import aiosqlite
 from pathlib import Path
 
-DB_PATH = Path("data/bot.db")
+# Путь к БД можно переопределить переменной окружения DB_PATH,
+# чтобы при деплое указать путь к постоянному хранилищу (volume).
+DB_PATH = Path(os.getenv("DB_PATH", "data/bot.db"))
 
 class Database:
     def __init__(self, path=DB_PATH):
-        self.path = path
+        self.path = Path(path)
 
     async def init(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
         async with aiosqlite.connect(self.path) as db:
             await db.execute("""
                 CREATE TABLE IF NOT EXISTS users (

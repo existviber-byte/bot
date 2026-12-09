@@ -1,0 +1,16 @@
+# Runtime data: базы и файлы авторизованных пользователей не должны попадать в git
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+
+# Secrets
+.env
